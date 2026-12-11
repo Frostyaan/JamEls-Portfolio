@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${JAMELS_DB_NAME:-jamels}
+      POSTGRES_USER: ${JAMELS_DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${JAMELS_DB_PASSWORD:?Set JAMELS_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - jamels_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/backend/Dockerfile
+    ports:
+      - "127.0.0.1:8091:8090"
+    environment:
+      JAMELS_DB_URL: jdbc:postgresql://postgres:5432/${JAMELS_DB_NAME:-jamels}
+      JAMELS_DB_USERNAME: ${JAMELS_DB_USERNAME:-postgres}
+      JAMELS_DB_PASSWORD: ${JAMELS_DB_PASSWORD:?Set JAMELS_DB_PASSWORD in .env}
+      JAMELS_ADMIN_USERNAME: ${JAMELS_ADMIN_USERNAME:?Set JAMELS_ADMIN_USERNAME in .env}
+      JAMELS_ADMIN_PASSWORD: ${JAMELS_ADMIN_PASSWORD:?Set JAMELS_ADMIN_PASSWORD in .env}
+      JAMELS_CORS_ORIGINS: ${JAMELS_CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      JAMELS_TELEGRAM_BOT_TOKEN: ${JAMELS_TELEGRAM_BOT_TOKEN:-}
+      JAMELS_TELEGRAM_CHAT_ID: ${JAMELS_TELEGRAM_CHAT_ID:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/node/Dockerfile
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ../src/main/resources/frontend:/app
+      - frontend_node_modules:/app/node_modules
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      VITE_PROXY_TARGET: ${VITE_PROXY_TARGET:-http://backend:8090}
+    depends_on:
+      - backend
+    stdin_open: true
+    tty: true
+
+volumes:
+  frontend_node_modules:
+  jamels_postgres_data:

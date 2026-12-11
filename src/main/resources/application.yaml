@@ -1,0 +1,43 @@
+spring:
+  datasource:
+    url: ${JAMELS_DB_URL:jdbc:postgresql://localhost:5432/jamels}
+    username: ${JAMELS_DB_USERNAME:postgres}
+    password: ${JAMELS_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+  mvc:
+    problemdetails:
+      enabled: false
+
+server:
+  port: "8090"
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+
+logging:
+  level:
+    # Database constraint errors may include submitted personal data.
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: OFF
+
+jamels:
+  security:
+    username: ${JAMELS_ADMIN_USERNAME:}
+    password: ${JAMELS_ADMIN_PASSWORD:}
+  cors:
+    allowed-origins: ${JAMELS_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  telegram:
+    tg-api-url: ${JAMELS_TELEGRAM_API_URL:https://api.telegram.org}
+    bot-token: ${JAMELS_TELEGRAM_BOT_TOKEN:}
+    chat-id: ${JAMELS_TELEGRAM_CHAT_ID:}
